@@ -1,0 +1,8 @@
+GitHub preparation instructions
+1) Create a new PUBLIC repo named Message-Threat-Detection on github.com/moparsam (or PRIVATE first).
+2) Upload README.md and .gitignore from this ZIP.
+3) On your computer, COPY (not move) src/, demo/, notebook/, safe outputs/ and requirements.txt from D:\Dersler BLG\makine\project\message-threat-detection.
+4) Exclude venv/, build/, dist/, raw messages and archives, environment secrets and large model files.
+5) Upload the copied source files. Never publish private SMS/email/Telegram content without permission.
+6) Check the README run commands against your real demo scripts.
+7) Add the GitHub repository link to your resume.

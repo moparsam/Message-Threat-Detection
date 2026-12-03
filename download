@@ -1,0 +1,30 @@
+# Local environments and caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+# Application builds
+build/
+dist/
+*.spec
+# Secrets and private data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+# Raw / personally identifying datasets
+/data/
+*.zip
+# Model binaries: review licensing and size before publishing
+/models/*.pkl
+/models/*.joblib
+/models/*.h5
+/models/*.keras
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
