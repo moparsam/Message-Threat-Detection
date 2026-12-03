@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ThreatLens | Message Threat Detection</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="noise-layer"></div>
+
+    <main class="app-shell">
+
+        <aside class="side-panel">
+            <div class="brand-block">
+                <div class="brand-logo">TL</div>
+                <div>
+                    <h1>ThreatLens</h1>
+                    <p>Message Security Scanner</p>
+                </div>
+            </div>
+
+            <div class="side-section">
+                <span class="section-label">Final Model</span>
+                <div class="model-chip">Linear SVM Text-Only</div>
+                <div class="model-chip">TF-IDF · 5000 Features</div>
+                <div class="model-chip">4-Class Detection</div>
+            </div>
+
+            <div class="side-section">
+                <span class="section-label">Evaluation Snapshot</span>
+
+                <div class="metric-row">
+                    <span>Accuracy</span>
+                    <strong>0.961</strong>
+                </div>
+
+                <div class="metric-row">
+                    <span>Weighted F1</span>
+                    <strong>0.961</strong>
+                </div>
+
+                <div class="metric-row">
+                    <span>Macro F1</span>
+                    <strong>0.873</strong>
+                </div>
+
+                <div class="metric-row">
+                    <span>Best DL F1</span>
+                    <strong>0.9515</strong>
+                </div>
+            </div>
+
+            <div class="side-section">
+                <span class="section-label">Class Map</span>
+
+                <div class="legend-item safe-dot">
+                    <span></span>
+                    normal
+                </div>
+
+                <div class="legend-item warning-dot">
+                    <span></span>
+                    spam
+                </div>
+
+                <div class="legend-item danger-dot">
+                    <span></span>
+                    phishing
+                </div>
+
+                <div class="legend-item suspicious-dot">
+                    <span></span>
+                    suspicious
+                </div>
+            </div>
+
+            <div class="side-note">
+                The demo loads the saved model, TF-IDF vectorizer, and label encoder from the project model files.
+            </div>
+        </aside>
+
+        <section class="main-panel">
+
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">Machine Learning Security Project</p>
+                    <h2>Real-Time Message Threat Analysis</h2>
+                </div>
+
+                <div class="status-pill">
+                    <span></span>
+                    System Ready
+                </div>
+            </header>
+
+            <section class="scanner-grid">
+
+                <div class="scanner-card">
+                    <div class="card-title-row">
+                        <div>
+                            <p class="eyebrow">Input Console</p>
+                            <h3>Paste Message for Analysis</h3>
+                        </div>
+                        <span class="terminal-tag">SCAN MODE</span>
+                    </div>
+
+                    <form method="POST">
+                        <textarea
+                            name="message"
+                            placeholder="Paste SMS, email, or social message content here..."
+                            required>{{ message }}</textarea>
+
+                        <button type="submit" class="scan-button">
+                            Run Threat Scan
+                        </button>
+                    </form>
+
+                    <div class="example-zone">
+                        <p class="example-title">Quick Test Samples</p>
+
+                        <div class="example-list">
+                            {% for example in examples %}
+                            <form method="POST">
+                                <input type="hidden" name="message" value="{{ example.text }}">
+                                <button type="submit" class="sample-button">
+                                    <span>{{ example.label }}</span>
+                                    {{ example.text }}
+                                </button>
+                            </form>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-area">
+
+                    {% if result %}
+                    <div class="result-panel {{ result.theme }}">
+                        <div class="result-head">
+                            <div class="result-symbol">{{ result.icon }}</div>
+
+                            <div>
+                                <p class="eyebrow">Detection Output</p>
+                                <h3>{{ result.title }}</h3>
+                                <span class="risk-line">{{ result.risk }} / {{ result.risk_tr }}</span>
+                            </div>
+                        </div>
+
+                        <div class="confidence-strip">
+                            <span>Estimated Confidence</span>
+                            <strong>{{ result.confidence }}</strong>
+                        </div>
+
+                        <div class="status-box">
+                            <p>{{ result.status }}</p>
+                            <p>{{ result.status_tr }}</p>
+                        </div>
+
+                        <div class="recommendation-box">
+                            <span>Recommended Action</span>
+                            <p>{{ result.recommendation }}</p>
+                            <p>{{ result.recommendation_tr }}</p>
+                        </div>
+
+                        <div class="telemetry-grid">
+                            <div>
+                                <span>Class</span>
+                                <strong>{{ result.predicted_class }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Risk Tag</span>
+                                <strong>{{ result.score_label }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Characters</span>
+                                <strong>{{ result.message_length }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Words</span>
+                                <strong>{{ result.word_count }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="signal-grid">
+                            <div>
+                                <span>Link Signal</span>
+                                <strong>{{ result.contains_link_like_text }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Account Terms</span>
+                                <strong>{{ result.contains_account_terms }}</strong>
+                            </div>
+
+                            <div>
+                                <span>Money Terms</span>
+                                <strong>{{ result.contains_money_terms }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="idle-panel">
+                        <div class="pulse-ring"></div>
+                        <h3>Waiting for Message</h3>
+                        <p>
+                            Enter a message and run the scanner. The model will classify it as
+                            normal, spam, phishing, or suspicious.
+                        </p>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+            </section>
+
+            <section class="details-grid">
+
+                <div class="detail-card">
+                    <span class="section-label">Pipeline</span>
+                    <h3>How the Demo Works</h3>
+                    <ol>
+                        <li>User submits a message.</li>
+                        <li>Saved TF-IDF vectorizer transforms the input text.</li>
+                        <li>Saved Linear SVM model predicts the encoded class.</li>
+                        <li>Label encoder converts prediction back to class name.</li>
+                        <li>Risk explanation and technical indicators are displayed.</li>
+                    </ol>
+                </div>
+
+                <div class="detail-card">
+                    <span class="section-label">Experiments</span>
+                    <h3>Completed Evaluation Work</h3>
+                    <ul>
+                        <li>5 classical machine learning models</li>
+                        <li>3 deep learning models + Enhanced MLP</li>
+                        <li>SMOTE balancing on training data</li>
+                        <li>ROC/AUC and confusion matrix analysis</li>
+                        <li>Feature reduction comparison</li>
+                    </ul>
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

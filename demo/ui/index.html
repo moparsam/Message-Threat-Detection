@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SafeInbox</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="phone-shell">
+
+        <header class="app-header">
+            <div class="brand-row">
+                <div class="app-icon">
+                    <span>✓</span>
+                </div>
+
+                <div>
+                    <h1>SafeInbox</h1>
+                    <p>Private message safety checker</p>
+                </div>
+            </div>
+
+            <div class="privacy-pill">
+                <span></span>
+                Local check
+            </div>
+        </header>
+
+        <main class="content">
+
+            <section class="hero-card">
+                <h2>Check if a message is safe</h2>
+                <p>
+                    Paste any SMS, email, or social message. SafeInbox will explain the risk
+                    in simple language and tell you what to do next.
+                </p>
+            </section>
+
+            <section class="input-card">
+                <label for="messageInput">Message to check</label>
+
+                <textarea
+                    id="messageInput"
+                    placeholder="Paste a suspicious message here..."
+                ></textarea>
+
+                <button class="primary-button" onclick="checkMessage()">
+                    Check Message
+                </button>
+
+                <div class="sample-area">
+                    <span>Try a sample</span>
+
+                    <div class="sample-row">
+                        <button onclick="loadExample('safe')">Safe</button>
+                        <button onclick="loadExample('bank')">Bank</button>
+                        <button onclick="loadExample('turkish')">Turkish</button>
+                        <button onclick="loadExample('promo')">Promo</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="result-section" id="resultSection">
+                <div class="empty-result">
+                    <div class="empty-circle"></div>
+                    <h3>No message checked yet</h3>
+                    <p>Your safety result will appear here.</p>
+                </div>
+            </section>
+
+            <section class="history-section">
+                <div class="section-title-row">
+                    <h3>Recent checks</h3>
+                    <button onclick="clearHistory()">Clear</button>
+                </div>
+
+                <div id="historyList" class="history-list">
+                    <div class="empty-history">No recent checks yet.</div>
+                </div>
+            </section>
+
+            <section class="privacy-card">
+                <h3>Your privacy</h3>
+                <p>
+                    Messages are checked locally in this demo. They are not sent to a remote server.
+                </p>
+            </section>
+
+        </main>
+
+        <nav class="bottom-nav">
+            <button class="active">Check</button>
+            <button onclick="scrollToHistory()">History</button>
+            <button onclick="showPrivacy()">Privacy</button>
+        </nav>
+
+    </div>
+
+    <script>
+        let lastResult = null;
+
+        async function checkMessage() {
+            const message = document.getElementById("messageInput").value;
+            const result = await window.pywebview.api.check_message(message);
+
+            if (!result.ok) {
+                renderError(result.error);
+                return;
+            }
+
+            lastResult = result;
+            renderResult(result);
+            refreshHistory();
+        }
+
+        async function loadExample(key) {
+            const text = await window.pywebview.api.get_example(key);
+            document.getElementById("messageInput").value = text;
+        }
+
+        function renderError(error) {
+            document.getElementById("resultSection").innerHTML = `
+                <div class="result-card review">
+                    <div class="result-badge">Input needed</div>
+                    <h2>Nothing to check</h2>
+                    <p>${error}</p>
+                </div>
+            `;
+        }
+
+        function renderResult(result) {
+            const profile = result.profile;
+            const warnings = result.warning_data.signs;
+
+            const warningHtml = warnings.map(item => `
+                <li class="${item.severity}">
+                    <span>${item.title}</span>
+                    <small>${item.title_tr}</small>
+                </li>
+            `).join("");
+
+            const recHtml = profile.recommendations.map((item, index) => `
+                <li>
+                    <span>${item}</span>
+                    <small>${profile.recommendations_tr[index]}</small>
+                </li>
+            `).join("");
+
+            const confidenceText = result.confidence === null ? "N/A" : result.confidence + "%";
+
+            document.getElementById("resultSection").innerHTML = `
+                <div class="result-card ${profile.level}">
+                    <div class="result-top">
+                        <div class="result-badge">${profile.badge}</div>
+                        <div class="risk-percent">${profile.risk_percent}%</div>
+                    </div>
+
+                    <h2>${profile.title}</h2>
+                    <p class="main-message">${profile.main_message}</p>
+                    <p class="main-message tr">${profile.main_message_tr}</p>
+
+                    <div class="risk-meter">
+                        <div style="width: ${profile.risk_percent}%"></div>
+                    </div>
+
+                    <div class="small-grid">
+                        <div>
+                            <span>Risk</span>
+                            <strong>${profile.risk_text}</strong>
+                        </div>
+                        <div>
+                            <span>Confidence</span>
+                            <strong>${confidenceText}</strong>
+                        </div>
+                    </div>
+
+                    <div class="info-block">
+                        <h3>What you should do</h3>
+                        <ul class="action-list">
+                            ${recHtml}
+                        </ul>
+                    </div>
+
+                    <div class="info-block">
+                        <h3>Warning signs</h3>
+                        <ul class="warning-list">
+                            ${warningHtml}
+                        </ul>
+                    </div>
+
+                    <div class="meta-row">
+                        <span>${result.warning_data.message_length} characters</span>
+                        <span>${result.warning_data.word_count} words</span>
+                    </div>
+
+                    <button class="save-button" onclick="saveResult()">
+                        Save This Result
+                    </button>
+                </div>
+            `;
+        }
+
+        async function refreshHistory() {
+            const history = await window.pywebview.api.get_history();
+
+            if (!history || history.length === 0) {
+                document.getElementById("historyList").innerHTML = `
+                    <div class="empty-history">No recent checks yet.</div>
+                `;
+                return;
+            }
+
+            document.getElementById("historyList").innerHTML = history.map(item => `
+                <div class="history-item ${item.level}">
+                    <div>
+                        <strong>${item.title}</strong>
+                        <p>${item.preview}</p>
+                    </div>
+                    <span>${item.risk}</span>
+                </div>
+            `).join("");
+        }
+
+        async function clearHistory() {
+            await window.pywebview.api.clear_history();
+            refreshHistory();
+        }
+
+        async function saveResult() {
+            if (!lastResult) {
+                alert("No result to save.");
+                return;
+            }
+
+            const response = await window.pywebview.api.save_result(JSON.stringify(lastResult));
+
+            if (response.ok) {
+                alert("Result saved successfully:\\n" + response.path);
+            } else {
+                alert("Save failed: " + response.error);
+            }
+        }
+
+        function scrollToHistory() {
+            document.querySelector(".history-section").scrollIntoView({ behavior: "smooth" });
+        }
+
+        function showPrivacy() {
+            document.querySelector(".privacy-card").scrollIntoView({ behavior: "smooth" });
+        }
+    </script>
+</body>
+</html>
